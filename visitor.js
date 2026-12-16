@@ -72,6 +72,11 @@ function fields(pairs, className) {
 function markdown(text) {
   const content = el('div', 'prose');
   window.OJTypeset.render(content, text);
+  for (const a of content.querySelectorAll('a[href^="http://127.0.0.1:17863/#P"]')) {
+    const ref = /^#(P\d+)(?:\/solution)?$/.exec(a.hash);
+    if (ref && problemsByLabel.has(ref[1])) a.href = a.hash;
+    else a.removeAttribute('href');
+  }
   return content;
 }
 
@@ -200,6 +205,31 @@ function showRecordSource(panel, code) {
   panel.append(pre);
 }
 
+function subtaskGrid(root, r, {score}, index) {
+  const tests = r.cases.filter(test => test.subtask === index + 1);
+  let elapsed = null, peak = null;
+  for (const test of tests) {
+    if (Number.isFinite(test.timeMs)) elapsed = (elapsed ?? 0) + test.timeMs;
+    if (Number.isFinite(test.memoryBytes)) peak = Math.max(peak ?? 0, test.memoryBytes);
+  }
+  const duration = elapsed >= 60000 ? (elapsed / 60000).toFixed(2) + 'min' : time(elapsed);
+  const points = r.status === 'JE' ? '—' : tests.every(t => t.status === 'AC') ? score : 0;
+  const section = el('section', 'case-subtask');
+  const heading = el('header', 'subtask-heading');
+  const title = el('h3', '', 'Subtask #' + (index + 1));
+  title.id = 'subtask-' + (index + 1);
+  section.setAttribute('aria-labelledby', title.id);
+  const stats = el('div', 'metric-line subtask-stats');
+  stats.append(metric('time', '本组总用时', duration), el('span', 'metric-divider', '/'),
+    metric('memory', '本组峰值内存', size(peak)), el('span', 'metric-divider', '/'),
+    metric('points', '本组满分 ' + score + ' 分，本次得分', points));
+  heading.append(title, stats);
+  const grid = el('div', 'case-grid');
+  section.append(heading, grid);
+  root.append(section);
+  return grid;
+}
+
 function showRecord(page, r) {
   const p = problemsById.get(r.problemId);
   const card = el('div', 'main-card');
@@ -211,6 +241,8 @@ function showRecord(page, r) {
   evaluation.append(el('h2', '', '测试点信息'));
   const cases = el('div', 'cases');
   cases.id = 'cases';
+  const grids = (r.subtasks || []).map((group, i) => subtaskGrid(cases, r, group, i));
+  if (grids.length) cases.classList.add('grouped');
   r.cases.forEach((item, index) => {
     const tone = item.status === 'AC' ? 'good' : item.status === 'pending' ? '' : 'bad';
     const tile = el('button', 'case ' + tone);
@@ -226,7 +258,7 @@ function showRecord(page, r) {
         if (!evaluation.hidden) showCase(item, index + 1);
       }, navigationDelay);
     };
-    cases.append(tile);
+    (grids[item.subtask - 1] || cases).append(tile);
   });
   evaluation.append(r.cases.length ? cases : el('p', 'guest-empty', '没有测试点记录。'));
   const side = el('aside', 'aside-card detail-side');
@@ -304,6 +336,7 @@ function recordRow(r) {
   result.title = 'R' + r.number + ' · ' + (verdicts[r.status] ?? r.status);
   const ac = r.status === 'AC';
   const grade = el('span', 'record-grade', r.score ?? '—');
+  if (r.subtasks) grade.title = '按子任务计分';
   const fraction = r.maxScore ? r.score / r.maxScore : 0;
   grade.dataset.tone = fraction >= .8 ? 'high' : fraction >= .6 ? 'mid' : 'low';
   result.append(el('span', 'record-verdict ' + (ac ? 'good' : 'bad'), ac ? 'Accepted' : ['WA','RE','TLE','MLE','OLE'].includes(r.status) ? 'Unaccepted' : (verdicts[r.status] ?? r.status)), grade);

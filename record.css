@@ -45,12 +45,41 @@
   white-space: nowrap;
   margin: 0;
 }
-#record-page #cases {
+#record-page #cases:not(.grouped), #cases .case-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, min(96px, 100%));
   gap: 12px .4rem;
   margin: 10px .2rem 0;
 }
+#record-page #cases.grouped {
+  display: block;
+  margin-top: 6px;
+}
+.case-subtask + .case-subtask { margin-top: 22px; }
+.subtask-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3px 12px;
+}
+.subtask-heading h3 {
+  margin: 0;
+  font: 650 15px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.subtask-stats {
+  color: #636c73;
+  font: 500 13px/1.45 "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.subtask-stats .metric-divider { opacity: .65; }
+.subtask-stats .ri-points {
+  border-radius: 50%;
+  font: 600 10px/11px "Segoe UI", sans-serif;
+  text-align: center;
+}
+.ri-points::before { content: 'P'; }
 #cases .case {
   aspect-ratio: 1;
   min-height: 0;
