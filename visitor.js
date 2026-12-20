@@ -141,7 +141,10 @@ function renderProblem(problem) {
     const link = element('a', '', title || '查看原题');
     try {
       const url = new URL(src.url);
-      if (['https:', 'http:'].includes(url.protocol)) {
+      if (url.origin === 'http://127.0.0.1:17863') {
+        const relatedProblem = problemsByLabel.get(url.hash.slice(1));
+        if (relatedProblem) link.href = problemHref(relatedProblem.id);
+      } else if (['https:', 'http:'].includes(url.protocol)) {
         link.href = url.href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
