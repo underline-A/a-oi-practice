@@ -83,6 +83,11 @@ function markdown(text) {
 function problemLabel(id) { return problemsById.get(id)?.label ?? id; }
 function problemHref(id) { return '#' + problemLabel(id); }
 function related(p) { return '#records?problemId=' + encodeURIComponent(p.label); }
+function recordProblem(r) {
+  return problemsById.get(r.problemId) ?? {
+    label: 'P' + (1024 + Number(r.problemId)), title: '已撤题', retired: true
+  };
+}
 
 function renderProblem(problem) {
   byId('problem-id').textContent = problemLabel(problem.id);
@@ -234,7 +239,7 @@ function subtaskGrid(root, r, {score}, index) {
 }
 
 function showRecord(page, r) {
-  const p = problemsById.get(r.problemId);
+  const p = recordProblem(r);
   const card = el('div', 'main-card');
   const evaluation = el('section', 'tab-content');
   const source = el('section', 'tab-content');
@@ -268,8 +273,10 @@ function showRecord(page, r) {
   const owner = link('', '#records', 'record-owner');
   owner.append(profile.querySelector('.oj-profile').cloneNode(true));
   const status = el('strong', 'record-status ' + (r.status === 'AC' ? 'good' : 'bad'), verdicts[r.status] ?? r.status);
-  side.append(owner, fields([['所属题目', link(p.label + ' ' + p.title, '#' + p.label)], ['评测状态', status],
-    ['评测分数', el('strong', status.className, r.score ?? '—')], ['提交时间', date(r.createdAt)]], 'fact-list'), link('本题提交记录', related(p), 'text-link'));
+  const title = p.label + ' ' + p.title;
+  side.append(owner, fields([['所属题目', p.retired ? title : link(title, '#' + p.label)], ['评测状态', status],
+    ['评测分数', el('strong', status.className, r.score ?? '—')], ['提交时间', date(r.createdAt)]], 'fact-list'));
+  if (!p.retired) side.append(link('本题提交记录', related(p), 'text-link'));
   const columns = el('div', 'columns record-columns');
   columns.append(card, side);
   const mast = el('header', 'masthead record-mast');
@@ -324,7 +331,7 @@ function metric(icon, title, value) {
 }
 
 function recordRow(r) {
-  const p = problemsById.get(r.problemId);
+  const p = recordProblem(r);
   const href = '#record/' + r.number;
   const row = el('article', 'record-row');
   const author = link('', href, 'record-row-author');
@@ -343,7 +350,7 @@ function recordRow(r) {
   const fraction = r.maxScore ? r.score / r.maxScore : 0;
   grade.dataset.tone = fraction >= .8 ? 'high' : fraction >= .6 ? 'mid' : 'low';
   result.append(el('span', 'record-verdict ' + (ac ? 'good' : 'bad'), ac ? 'Accepted' : ['WA','RE','TLE','MLE','OLE'].includes(r.status) ? 'Unaccepted' : (verdicts[r.status] ?? r.status)), grade);
-  const question = link('', '#' + p.label, 'record-row-problem');
+  const question = link('', p.retired ? href : '#' + p.label, 'record-row-problem');
   question.append(el('strong', '', p.label), el('span', '', p.title));
   const resources = link('', href, 'record-metrics');
   const line = el('span', 'metric-line');
@@ -440,7 +447,7 @@ function showRecords(params) {
   const selected = problemsById.get(token) || problemsByLabel.get(token?.toUpperCase());
   const keyword = (params.get('q') || '').normalize('NFKC').trim().toLowerCase();
   const data = snapshot.records.filter(r => {
-    const p = problemsById.get(r.problemId);
+    const p = recordProblem(r);
     return (!token || r.problemId === selected?.id) && (!params.get('status') || params.get('status') === r.status) &&
       (p.label + ' ' + p.title).normalize('NFKC').toLowerCase().includes(keyword);
   });
