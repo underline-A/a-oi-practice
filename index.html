@@ -20,9 +20,10 @@
   <script defer src="./vendor/purify.min.js"></script>
   <script defer data-manual src="./vendor/prism-cpp.min.js"></script>
   <script defer src="./typeset.js"></script>
-  <script defer src="./articles.js"></script>
-  <script defer src="./library.js"></script>
-  <script defer src="./record-pager.js"></script>
+  <script defer src="./visitor-i18n.js"></script>
+  <script defer src="./visitor-articles.js"></script>
+  <script defer src="./visitor-library.js"></script>
+  <script defer src="./visitor-record-pager.js"></script>
   <script defer src="./visitor.js"></script>
 </head>
 <body>
@@ -33,54 +34,68 @@
     </span>
   </template>
   <header class="top">
-    <a class="brand" href="#home" aria-label="___A__OI 首页"><span aria-hidden="true">A</span></a>
-    <nav class="breadcrumbs" id="breadcrumbs" aria-label="当前位置"><a href="#home">___A__OI</a></nav>
+    <a class="brand" href="#home" aria-label="___A__OI 首页" data-en-label="___A__OI home"><span aria-hidden="true">A</span></a>
+    <nav class="breadcrumbs" id="breadcrumbs" aria-label="当前位置" data-en-label="Breadcrumb"><a href="#home">___A__OI</a></nav>
+    <button type="button" class="language-switch" id="language-switch" hidden>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+      </svg>
+      <span lang="en">English</span>
+    </button>
     <details class="personal" id="personal-menu">
-      <summary aria-label="___A__ 的个人菜单"><img class="oj-profile-photo" src="./avatar.jpg" width="35" height="35" alt=""></summary>
-      <nav aria-label="个人菜单"><span class="account-title"></span><a href="#records">评测记录</a></nav>
+      <summary aria-label="___A__ 的个人菜单" data-en-label="Account menu for ___A__"><img class="oj-profile-photo" src="./avatar.jpg" width="35" height="35" alt=""></summary>
+      <nav aria-label="个人菜单" data-en-label="Account"><span class="account-title"></span><a href="#records" data-en="Submissions">评测记录</a></nav>
     </details>
   </header>
-  <nav class="rail" aria-label="主导航">
+  <nav class="rail" aria-label="主导航" data-en-label="Main menu">
     <a href="#home" aria-label="首页"><i class="glyph house" aria-hidden="true"></i><span>首页</span></a>
     <a href="#library" aria-label="题库"><i class="glyph book" aria-hidden="true"></i><span>题库</span></a>
     <a href="#records" aria-label="评测记录" title="评测记录"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8ZM10 14l6 7"/></svg><span>评测记录</span></a>
     <a href="#articles" aria-label="文章广场" title="文章广场"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v13a3 3 0 0 0 3 3h13a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v13a3 3 0 0 1-.9 2.1"/><path d="M9.5 7h4v4h-4zM16 7h2M16 10h2M9.5 14h8.5M9.5 17h6"/></svg><span>文章广场</span></a>
   </nav>
   <div class="workspace"><main class="wrap" id="workbench">
-    <noscript><p class="notice">请启用 JavaScript 以浏览题库、评测记录和文章广场。</p></noscript>
-    <p id="notice" role="status" class="loading">正在读取…</p>
+    <noscript><p class="notice">请启用 JavaScript 以浏览题库、评测记录和文章广场。<br><span lang="en">Enable JavaScript to browse problems, submissions and articles.</span></p></noscript>
+    <p id="notice" role="status" class="loading" data-en="Loading…">正在读取…</p>
     <section id="home-page" hidden>
-      <h1 class="home-quote"><span>假如我不去摘星的话，</span><span>我怎么能知道自己能靠得多近？</span></h1>
+      <h1 class="home-quote"><span data-en="If I never reach for the stars,">假如我不去摘星的话，</span><span data-en="how will I know how close I can get?">我怎么能知道自己能靠得多近？</span></h1>
     </section>
-    <section id="library-page" hidden aria-label="题库"></section>
-    <section id="articles-page" hidden aria-label="文章广场"></section>
-    <section id="records-page" hidden aria-label="评测记录"></section>
-    <section id="practice" hidden aria-label="题目详情">
+    <section id="library-page" hidden aria-label="题库" data-en-label="Problems"></section>
+    <section id="articles-page" hidden aria-label="文章广场" data-en-label="Articles"></section>
+    <section id="records-page" hidden aria-label="评测记录" data-en-label="Submissions"></section>
+    <section id="practice" hidden aria-label="题目详情" data-en-label="Problem details">
       <header class="masthead">
         <div class="mast-top"><h1><span id="problem-id"></span> <span id="problem-title"></span></h1>
-          <dl class="stats"><div><dt>提交</dt><dd id="submit-count"></dd></div><div><dt>通过</dt><dd id="ac-count"></dd></div><div><dt>时间限制</dt><dd id="time-limit"></dd></div><div><dt>内存限制</dt><dd id="memory-limit"></dd></div></dl>
+          <dl class="stats">
+            <div><dt data-en="Submissions">提交</dt><dd id="submit-count"></dd></div>
+            <div><dt data-en="Accepted">通过</dt><dd id="ac-count"></dd></div>
+            <div><dt data-en="Time limit">时间限制</dt><dd id="time-limit"></dd></div>
+            <div><dt data-en="Memory limit">内存限制</dt><dd id="memory-limit"></dd></div>
+          </dl>
         </div>
-        <div class="mast-actions"><nav class="page-tabs" aria-label="本题导航"><a id="tab-statement" data-active aria-current="page">题目描述</a></nav></div>
+        <div class="mast-actions"><nav class="page-tabs" aria-label="本题导航" data-en-label="Problem navigation"><a id="tab-statement" data-active aria-current="page" data-en="Statement">题目描述</a></nav></div>
       </header>
       <div class="columns"><div class="main-card"><article id="panel-statement" class="paper tab-content">
         <div id="statement"></div>
-        <section id="samples-section" hidden><h2>输入输出样例</h2><div id="samples"></div></section>
+        <section id="samples-section" hidden><h2 data-en="Examples">输入输出样例</h2><div id="samples"></div></section>
       </article></div>
-      <aside class="side" aria-label="题目资料">
-        <section class="aside-card"><dl class="fact-list"><div><dt>题目编号</dt><dd id="sidebar-id"></dd></div><div><dt>历史分数</dt><dd id="problem-progress"></dd></div></dl>
-          <div class="problem-links"><a id="history-button"><i class="glyph pie" aria-hidden="true"></i>提交记录</a><a id="show-review" target="_blank" rel="noopener noreferrer"><i class="glyph book" aria-hidden="true"></i>查看题解</a></div>
+      <aside class="side" aria-label="题目资料" data-en-label="Problem information">
+        <section class="aside-card"><dl class="fact-list"><div><dt data-en="Problem ID">题目编号</dt><dd id="sidebar-id"></dd></div><div><dt data-en="Best score">历史分数</dt><dd id="problem-progress"></dd></div></dl>
+          <div class="problem-links">
+            <a id="history-button"><i class="glyph pie" aria-hidden="true"></i><span data-en="Submissions">提交记录</span></a>
+            <a id="show-review" target="_blank" rel="noopener noreferrer"><i class="glyph book" aria-hidden="true"></i><span data-en="View solution">查看题解</span></a>
+          </div>
         </section>
-        <section id="source-section" class="aside-card" hidden><h2>原题出处</h2><div id="source-link"></div></section>
+        <section id="source-section" class="aside-card" hidden><h2 data-en="Source">原题出处</h2><div id="source-link"></div></section>
       </aside></div>
     </section>
-    <section id="record-page" hidden aria-label="记录详情"></section>
-    <section id="solution-page" hidden aria-label="题解"><article class="main-card solution-paper">
-      <header class="solution-heading"><h1 id="solution-title"></h1><a id="solution-back">返回题目</a></header>
+    <section id="record-page" hidden aria-label="记录详情" data-en-label="Submission details"></section>
+    <section id="solution-page" hidden aria-label="题解" data-en-label="Solution"><article class="main-card solution-paper">
+      <header class="solution-heading"><h1 id="solution-title"></h1><a id="solution-back" data-en="Back to problem">返回题目</a></header>
       <div id="solution-body"></div>
     </article></section>
   </main></div>
   <dialog id="case-detail" aria-labelledby="case-title">
-    <header><h2 id="case-title"></h2><form method="dialog"><button aria-label="关闭">×</button></form></header>
+    <header><h2 id="case-title"></h2><form method="dialog"><button aria-label="关闭" data-en-label="Close">×</button></form></header>
     <dl class="case-detail-facts"></dl>
     <pre id="case-detail-message" hidden></pre>
   </dialog>
