@@ -45,6 +45,19 @@
   white-space: nowrap;
   margin: 0;
 }
+.record-scope {
+  display: block;
+  color: #286375;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#judge-summary.record-scope {
+  padding: 8px 12px;
+  background: #eaf5fa;
+  border-left: 3px solid #438ba7;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 #record-page #cases:not(.grouped), #cases .case-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, min(96px, 100%));
@@ -56,6 +69,7 @@
   margin-top: 6px;
 }
 .case-subtask + .case-subtask { margin-top: 22px; }
+.case-subtask.unselected h3 { color: #66747c; }
 .subtask-heading {
   display: flex;
   flex-wrap: wrap;
@@ -124,6 +138,15 @@
 }
 #cases .case.good { background-color: #52c41a; }
 #cases .case.bad { background-color: #ed4754; }
+#cases .case[data-verdict=skipped] {
+  background: #edf1f4;
+  color: #5c6c78;
+  box-shadow: inset 0 0 0 1px #d9e1e8;
+}
+#cases .case[data-verdict=skipped] .case-code {
+  font-size: 15px;
+  font-weight: 500;
+}
 #cases .case.busy {
   position: relative;
   background-color: #14558f;
@@ -376,6 +399,8 @@ a.record-page-control:hover, a.record-page-control:focus-visible {
   line-height: 19px;
 }
 .record-verdict.good { background: #52c41a; border-color: #43a819; color: white; }
+.record-verdict.partial { background: #28758a; border-color: #226779; color: white; }
+.record-status.partial { color: #226779; }
 .record-verdict.bad { background: #e74c3c; border-color: #cf382b; color: white; }
 .record-verdict.busy { background: #3498db; border-color: #2886bf; color: white; }
 .record-verdict.in-progress {

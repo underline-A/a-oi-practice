@@ -179,6 +179,70 @@
   font-size: 13px;
 }
 
+#judge-scope {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.scope-head, .scope-options, #scope-choices, .scope-options label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.scope-head {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.scope-head strong { color: var(--ink); font-size: 14px; }
+#scope-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+#scope-toggle { padding-right: 0; color: var(--blue-dark); }
+#scope-choices { display: contents; }
+.scope-options label {
+  gap: 6px;
+  padding: 6px 10px;
+  line-height: 18px;
+  border: 1px solid #d5dce1;
+  border-radius: 3px;
+  color: #47505a;
+  background: white;
+  cursor: pointer;
+}
+.scope-options input { margin: 0; accent-color: var(--blue-dark); cursor: inherit; }
+.scope-options label:has(:checked) {
+  color: #155e90;
+  background: var(--wash);
+  border-color: #a7cfe9;
+}
+.scope-options label:hover { border-color: var(--blue); }
+.scope-options label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.scope-options .scope-all { font-weight: 600; }
+#scope-details { margin-top: 12px; }
+.scope-row {
+  display: grid;
+  grid-template-columns: 4em 7em minmax(0,1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.scope-row > span { color: var(--mute); }
+.scope-row .prose { font-size: inherit; overflow-wrap: anywhere; }
+.scope-row .prose p { margin: 0; }
+@media (max-width: 560px) {
+  #scope-count { order: 1; width: 100%; }
+  #scope-toggle { margin-left: auto; }
+  .scope-row { grid-template-columns: 4em 1fr; }
+  .scope-row .prose { grid-column: 1 / -1; }
+  #panel-code .editor-footer, #panel-code .editor-status { flex-wrap: wrap; }
+}
+
 #panel-code #source-file {
   display: flex;
   flex-wrap: wrap;

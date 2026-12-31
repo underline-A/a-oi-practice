@@ -38,9 +38,17 @@ function submissionTitle(number) {
 }
 
 const verdicts = {
-  AC: 'Accepted', WA: 'Wrong Answer', TLE: 'Time Limit Exceeded', MLE: 'Memory Limit Exceeded',
+  AC: 'Accepted', PARTIAL: ui('所选通过', 'Subset passed'), skipped: ui('未选', 'Skipped'),
+  WA: 'Wrong Answer', TLE: 'Time Limit Exceeded', MLE: 'Memory Limit Exceeded',
   RE: 'Runtime Error', OLE: 'Output Limit Exceeded', CE: 'Compile Error', JE: 'Judge Error', pending: ui('未运行', 'Not run')
 };
+function recordTone(r) {
+  return r.status === 'AC' ? 'good' : r.status === 'PARTIAL' ? 'partial' : 'bad';
+}
+function scopeLabel(r) {
+  const groups = r.selectedSubtasks;
+  return ui('仅测 Sub ' + groups.join('、'), (groups.length === 1 ? 'Subtask ' : 'Subtasks ') + groups.join(', ') + ' only');
+}
 const displayDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -204,6 +212,7 @@ function showCase(item, number) {
     [ui('运行时间', 'Time'), Number.isFinite(item.timeMs) ? Math.round(item.timeMs) + ' ms' : '—'], [ui('内存占用', 'Memory'), size(item.memoryBytes)]], 'case-detail-facts');
   caseDialog.querySelector('dl').replaceWith(details);
   const text = {
+    skipped: ui('本次没有选择该子任务。', 'This subtask was not selected for this submission.'),
     AC: ui('程序输出与标准答案一致。', 'The output matches the expected answer.'),
     WA: ui('程序输出与标准答案不符。', 'The output differs from the expected answer.'),
     RE: ui('程序运行时异常退出。', 'The program exited unexpectedly.'),
@@ -267,16 +276,26 @@ function subtaskGrid(root, r, {score}, index) {
     if (Number.isFinite(test.memoryBytes)) peak = Math.max(peak ?? 0, test.memoryBytes);
   }
   const duration = elapsed >= 60000 ? (elapsed / 60000).toFixed(2) + 'min' : time(elapsed);
-  const points = r.status === 'JE' ? '—' : tests.every(t => t.status === 'AC') ? score : 0;
   const section = el('section', 'case-subtask');
   const heading = el('header', 'subtask-heading');
   const title = el('h3', '', 'Subtask #' + (index + 1));
   title.id = 'subtask-' + (index + 1);
   section.setAttribute('aria-labelledby', title.id);
   const stats = el('div', 'metric-line subtask-stats');
-  stats.append(metric('time', ui('本组总用时', 'Total time for this subtask'), duration), el('span', 'metric-divider', '/'),
-    metric('memory', ui('本组峰值内存', 'Peak memory for this subtask'), size(peak)), el('span', 'metric-divider', '/'),
-    metric('points', ui('本组满分 ' + score + ' 分，本次得分', 'Score out of ' + score + ' points, earned'), points));
+  if (r.selectedSubtasks && !r.selectedSubtasks.includes(index + 1)) {
+    section.classList.add('unselected');
+    stats.append(verdicts.skipped);
+  } else {
+    stats.append(metric('time', ui('本组总用时', 'Total time for this subtask'), duration), el('span', 'metric-divider', '/'),
+      metric('memory', ui('本组峰值内存', 'Peak memory for this subtask'), size(peak)), el('span', 'metric-divider', '/'));
+    const passed = tests.filter(t => t.status === 'AC').length;
+    if (r.bundleSubtasks === false) {
+      stats.append(ui('通过 ', 'Passed ') + passed + ' / ' + tests.length);
+    } else {
+      const points = r.status === 'JE' ? '—' : passed === tests.length ? score : 0;
+      stats.append(metric('points', ui('本组满分 ' + score + ' 分，本次得分', 'Score out of ' + score + ' points, earned'), points));
+    }
+  }
   heading.append(title, stats);
   const grid = el('div', 'case-grid');
   section.append(heading, grid);
@@ -293,18 +312,24 @@ function showRecord(page, r) {
   card.append(evaluation, source);
   evaluation.id = 'judge';
   evaluation.append(el('h2', '', ui('测试点信息', 'Test results')));
+  if (r.selectedSubtasks) {
+    const scope = el('div', 'record-scope', scopeLabel(r));
+    scope.id = 'judge-summary';
+    evaluation.append(scope);
+  }
   const cases = el('div', 'cases');
   cases.id = 'cases';
   const grids = (r.subtasks || []).map((group, i) => subtaskGrid(cases, r, group, i));
   if (grids.length) cases.classList.add('grouped');
   r.cases.forEach((item, index) => {
-    const tone = item.status === 'AC' ? 'good' : item.status === 'pending' ? '' : 'bad';
+    const notRun = item.status === 'pending' || item.status === 'skipped';
+    const tone = item.status === 'AC' ? 'good' : notRun ? '' : 'bad';
     const tile = el('button', 'case ' + tone);
     tile.type = 'button';
     tile.dataset.verdict = item.status === 'pending' ? 'skipped' : item.status;
     tile.setAttribute('aria-haspopup', 'dialog');
     tile.setAttribute('aria-label', ui('测试点 #', 'Test case #') + (index + 1) + ' · ' + (verdicts[item.status] ?? item.status));
-    tile.append(el('span', 'case-top', '#' + (index + 1)), el('span', 'case-code', item.status === 'pending' ? ui('未运行', 'Not run') : item.status));
+    tile.append(el('span', 'case-top', '#' + (index + 1)), el('span', 'case-code', notRun ? verdicts[item.status] : item.status));
     tile.append(el('span', 'case-usage', Number.isFinite(item.timeMs) ? Math.round(item.timeMs) + 'ms/' + size(item.memoryBytes) : '—'));
     tile.onclick = () => {
       if (action === 'route') return;
@@ -318,7 +343,7 @@ function showRecord(page, r) {
   const side = el('aside', 'aside-card detail-side');
   const owner = link('', '#records', 'record-owner');
   owner.append(profile.querySelector('.oj-profile').cloneNode(true));
-  const status = el('strong', 'record-status ' + (r.status === 'AC' ? 'good' : 'bad'), verdicts[r.status] ?? r.status);
+  const status = el('strong', 'record-status ' + recordTone(r), verdicts[r.status] ?? r.status);
   const title = p.label + ' ' + p.title;
   side.append(owner, fields([[ui('所属题目', 'Problem'), p.retired ? title : link(title, '#' + p.label)], [ui('评测状态', 'Verdict'), status],
     [ui('评测分数', 'Score'), el('strong', status.className, r.score ?? '—')], [ui('提交时间', 'Submitted'), date(r.createdAt) + ui('', ' (UTC+8)')]], 'fact-list'));
@@ -389,15 +414,21 @@ function recordRow(r) {
   byline.append(profile.querySelector('.oj-profile-nameplate').cloneNode(true), when);
   author.append(profile.querySelector('img').cloneNode(true), byline);
   const result = link('', href, 'record-row-result');
-  result.title = 'R' + r.number + ' · ' + (verdicts[r.status] ?? r.status);
-  const ac = r.status === 'AC';
+  const partial = r.status === 'PARTIAL';
+  const unaccepted = partial || ['WA','RE','TLE','MLE','OLE'].includes(r.status);
+  result.title = 'R' + r.number + ' · ' + (partial
+    ? ui('所选测试点全部通过，未评测整题', 'All selected tests passed. The full problem was not judged.')
+    : (verdicts[r.status] ?? r.status));
+  if (partial) result.setAttribute('aria-label', result.title + ' · ' + r.score + ui(' 分', ' points'));
   const grade = el('span', 'record-grade', r.score ?? '—');
-  if (r.subtasks) grade.title = ui('按子任务计分', 'Scored by subtask');
+  if (r.subtasks) grade.title = r.bundleSubtasks === false ? ui('按测试点计分', 'Scored by test case') : ui('按子任务计分', 'Scored by subtask');
   const fraction = r.maxScore ? r.score / r.maxScore : 0;
   grade.dataset.tone = fraction >= .8 ? 'high' : fraction >= .6 ? 'mid' : 'low';
-  result.append(el('span', 'record-verdict ' + (ac ? 'good' : 'bad'), ac ? 'Accepted' : ['WA','RE','TLE','MLE','OLE'].includes(r.status) ? 'Unaccepted' : (verdicts[r.status] ?? r.status)), grade);
+  result.append(el('span', 'record-verdict ' + (unaccepted ? 'bad' : recordTone(r)),
+    unaccepted ? 'Unaccepted' : (verdicts[r.status] ?? r.status)), grade);
   const question = link('', p.retired ? href : '#' + p.label, 'record-row-problem');
   question.append(el('strong', '', p.label), el('span', '', p.title));
+  if (r.selectedSubtasks) question.append(el('small','record-scope',scopeLabel(r)));
   const resources = link('', href, 'record-metrics');
   const line = el('span', 'metric-line');
   line.append(metric('time', ui('用时', 'Time'), time(r.totalTimeMs)), ' / ', metric('memory', ui('内存', 'Memory'), size(r.memoryBytes)), ' / ', metric('size', ui('代码长度', 'Code size'), size(r.bytes)));
@@ -458,7 +489,7 @@ function filterForm(params, selected, problems, refresh) {
   select.id = verdict.htmlFor;
   select.setAttribute('aria-label',ui('评测状态', 'Verdict'));
   select.name = 'status';
-  const states = [['',ui('全部状态', 'All verdicts')], ...Object.entries(verdicts).filter(([key]) => key !== 'pending')];
+  const states = [['',ui('全部状态', 'All verdicts')], ...Object.entries(verdicts).filter(([key]) => key !== 'pending' && key !== 'skipped')];
   for (const [value,text] of states) select.add(new Option(text,value));
   select.value = params.get('status') || '';
   statusRow.append(verdict,select);
